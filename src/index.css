@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --color-gold: var(--gold);
+  --color-gold-light: var(--gold-light);
+  --color-gold-pale: var(--gold-pale);
+  --color-bg-primary: var(--bg);
+  --color-bg-secondary: var(--bg2);
+  --color-text-main: var(--text-main);
+  --color-text-light: var(--text-light);
+  --color-border-main: var(--border-main);
+
+  --font-serif: "Cormorant Garamond", serif;
+  --font-sans: "Outfit", sans-serif;
+}
+
+:root {
+  --gold: #B8862A;
+  --gold-light: #D4A843;
+  --gold-pale: #F5ECD7;
+  --bg: #FDFAF5;
+  --bg2: #F5F0E8;
+  --text-main: #1a1a1a;
+  --text-light: #666666;
+  --border-main: #e0d8cc;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--text-main);
+  min-height: 100vh;
+}
+
+input, textarea, select, button {
+  font-family: inherit;
+}
+
+@layer components {
+  .form-input {
+    @apply w-full p-3 px-4 border-[1.5px] border-[var(--color-border-main)] rounded-lg font-sans text-[15px] bg-[var(--color-bg-primary)] transition-colors focus:border-[var(--color-gold)] outline-none;
+  }
+}
