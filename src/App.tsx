@@ -12,6 +12,13 @@ function AppContent() {
   const [currentPage, setCurrentPage] = useState<PageView>('public');
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
 
+  const handleNavigate = (page: PageView) => {
+    if (page === 'public') {
+      setIsAdminUnlocked(false);
+    }
+    setCurrentPage(page);
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg-primary)] text-[var(--color-gold)] font-serif text-2xl animate-pulse">
@@ -24,16 +31,16 @@ function AppContent() {
     <div className="min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-main)] font-sans">
       {currentPage === 'public' && (
         <PublicPage 
-          onNavigate={setCurrentPage} 
+          onNavigate={handleNavigate} 
           isAdminUnlocked={isAdminUnlocked}
           onUnlockAdmin={() => setIsAdminUnlocked(true)}
         />
       )}
       {currentPage === 'login' && (
-        <LoginPage onNavigate={setCurrentPage} />
+        <LoginPage onNavigate={handleNavigate} />
       )}
       {currentPage === 'admin' && (
-        <AdminPage onNavigate={setCurrentPage} />
+        <AdminPage onNavigate={handleNavigate} />
       )}
     </div>
   );

@@ -137,7 +137,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateConfig = async (newConfig: Partial<EventConfig>) => {
     const updated = { ...config, ...newConfig };
-    setConfig(updated); // Optimistic UI update
     
     if (supabase) {
       const payload = {
@@ -156,8 +155,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       
       const { error } = await supabase.from('event_config').upsert({ id: 1, ...payload });
-      if (error) console.error("Error updating config:", error);
+      if (error) {
+        console.error("Error updating config:", error);
+        throw new Error(error.message);
+      }
+    } else {
+      console.warn("Supabase is missing. Local change only.");
+      throw new Error("Supabase n'est pas configuré. Veuillez définir les variables d'environnement.");
     }
+    
+    setConfig(updated); // Update UI only if DB was successful
   };
 
   const addReservation = async (res: Reservation) => {

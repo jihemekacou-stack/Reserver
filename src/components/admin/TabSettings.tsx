@@ -51,11 +51,15 @@ export default function TabSettings() {
     reader.readAsDataURL(file);
   };
 
-  const saveSettings = () => {
-    updateConfig(formData);
-    setShowSaveConfirm(true);
-    setTimeout(() => setShowSaveConfirm(false), 3000);
-    showToast('💾 Paramètres enregistrés !');
+  const saveSettings = async () => {
+    try {
+      await updateConfig(formData);
+      setShowSaveConfirm(true);
+      setTimeout(() => setShowSaveConfirm(false), 3000);
+      showToast('💾 Paramètres enregistrés !');
+    } catch (err: any) {
+      showToast(`❌ Erreur: ${err.message}`);
+    }
   };
 
   const { light } = generateColorVariants(formData.color);

@@ -81,9 +81,9 @@ export default function Hero({ onOpenShare, onScrollToForm }: HeroProps) {
         whileInView={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.65 }}
         viewport={{ once: true }}
-        className="max-md:-order-1"
+        className="max-md:-order-1 w-full"
       >
-        <div className="rounded-2xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.15)] aspect-[3/4] max-md:aspect-[4/3] bg-[var(--color-gold-pale)] flex items-center justify-center">
+        <div className="rounded-2xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.15)] aspect-[3/4] max-md:max-w-md max-md:mx-auto bg-[var(--color-gold-pale)] flex items-center justify-center">
           {config.affiche ? (
             <img src={config.affiche} alt="Affiche" className="w-full h-full object-cover" />
           ) : (

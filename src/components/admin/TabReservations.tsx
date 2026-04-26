@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useAppStore } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import { formatCFA, generateColorVariants } from '../../lib/utils';
@@ -24,7 +24,6 @@ export default function TabReservations() {
   const { showToast } = useToast();
   const [filter, setFilter] = useState<ResStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const pending = reservations.filter(x => x.status === 'pending').length;
   const confirmed = reservations.filter(x => x.status === 'confirmed').length;
@@ -44,12 +43,13 @@ export default function TabReservations() {
   const handleValidate = (res: Reservation) => {
     updateReservationStatus(res.id, 'confirmed');
     showToast('✅ Réservation confirmée !');
-    generateReceipt(res);
+    notifyWa({ ...res, status: 'confirmed' });
   };
 
-  const handleReject = (id: string) => {
-    updateReservationStatus(id, 'rejected');
+  const handleReject = (res: Reservation) => {
+    updateReservationStatus(res.id, 'rejected');
     showToast('❌ Réservation rejetée');
+    notifyWa({ ...res, status: 'rejected' });
   };
 
   const notifyWa = (r: Reservation) => {
@@ -67,121 +67,8 @@ export default function TabReservations() {
     window.open(`https://wa.me/${formatWaNumber(r.phone)}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
-  const roundRect = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
-  };
-
-  const generateReceipt = (res: Reservation) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    const W = 620, H = 420;
-    canvas.width = W;
-    canvas.height = H;
-    
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const col = config.color || '#B8862A';
-    const { pale } = generateColorVariants(col);
-    
-    // Background
-    ctx.fillStyle = '#FDFAF5';
-    ctx.fillRect(0, 0, W, H);
-    
-    // Header
-    ctx.fillStyle = col;
-    ctx.fillRect(0, 0, W, 96);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(0, 0, W, 48);
-    
-    ctx.fillStyle = '#fff';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 26px serif';
-    ctx.fillText('REÇU DE CONFIRMATION', W / 2, 36);
-    ctx.font = '500 15px sans-serif';
-    ctx.fillText(config.title, W / 2, 60);
-    ctx.font = '13px sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.fillText('✅  RÉSERVATION CONFIRMÉE', W / 2, 82);
-    
-    // Ref box
-    ctx.fillStyle = pale;
-    roundRect(ctx, 24, 112, W - 48, 52, 8);
-    ctx.fill();
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 1.5;
-    roundRect(ctx, 24, 112, W - 48, 52, 8);
-    ctx.stroke();
-    
-    ctx.fillStyle = col;
-    ctx.font = 'bold 22px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(res.id, W / 2, 146);
-    
-    // Rows
-    const rows = [
-      ['👤 Nom', res.name],
-      ['📅 Date', `${config.date} — ${config.time}`],
-      ['📍 Lieu', config.lieu],
-      [`🎫 Places`, `${res.places} place${res.places > 1 ? 's' : ''}`],
-      ['💵 Montant', formatCFA(res.amount)],
-      ['🗓 Réservé le', new Date(res.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })]
-    ];
-    
-    ctx.textAlign = 'left';
-    let y = 185;
-    rows.forEach(([label, val]) => {
-      ctx.fillStyle = '#999';
-      ctx.font = '12px sans-serif';
-      ctx.fillText(label, 40, y);
-      ctx.fillStyle = '#1a1a1a';
-      ctx.font = 'bold 13px sans-serif';
-      ctx.fillText(val, 210, y);
-      ctx.strokeStyle = '#e8e0d5';
-      ctx.lineWidth = 0.5;
-      ctx.beginPath();
-      ctx.moveTo(40, y + 7);
-      ctx.lineTo(W - 40, y + 7);
-      ctx.stroke();
-      y += 28;
-    });
-    
-    // Footer
-    ctx.fillStyle = col;
-    ctx.fillRect(0, H - 40, W, 40);
-    ctx.fillStyle = '#fff';
-    ctx.font = '12px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Ce reçu est généré automatiquement — Conservez-le précieusement', W / 2, H - 14);
-    
-    // Download and notify
-    const dataUrl = canvas.toDataURL('image/png');
-    const link = document.createElement('a');
-    link.download = `Recu-${res.id}.png`;
-    link.href = dataUrl;
-    link.click();
-    
-    setTimeout(() => {
-      const msg = `Bonjour ${res.name.split(' ')[0]} ! 🎉\n\nVotre réservation est confirmée !\n\n📌 Référence : ${res.id}\n🎟 ${config.title}\n📅 ${config.date} — ${config.time}\n📍 ${config.lieu}\n🎫 ${res.places} place${res.places > 1 ? 's' : ''}\n💵 ${formatCFA(res.amount)}\n\nMerci ! Le reçu vous est joint 📎`;
-      window.open(`https://wa.me/${formatWaNumber(res.phone)}?text=${encodeURIComponent(msg)}`, '_blank');
-    }, 800);
-  };
-
   return (
     <>
-      <canvas ref={canvasRef} style={{ display: 'none' }}></canvas>
-      
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-7 max-md:grid-cols-2">
         <StatCard value={reservations.length.toString()} label="Total réservations" />
         <StatCard value={pending.toString()} label="En attente" />
@@ -246,7 +133,7 @@ export default function TabReservations() {
                         </button>
                       )}
                       {r.status !== 'rejected' && (
-                        <button onClick={() => handleReject(r.id)} className="px-2.5 py-1.5 rounded-md text-xs font-semibold border-none cursor-pointer font-sans transition-opacity hover:opacity-75 bg-[#fee2e2] text-[#dc2626]">
+                        <button onClick={() => handleReject(r)} className="px-2.5 py-1.5 rounded-md text-xs font-semibold border-none cursor-pointer font-sans transition-opacity hover:opacity-75 bg-[#fee2e2] text-[#dc2626]">
                           ✕ Rejeter
                         </button>
                       )}
